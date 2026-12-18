@@ -1,53 +1,38 @@
-import { notFound } from "next/navigation";
+// app/(dashboard)/page.tsx
 import { auth } from "@/lib/auth";
-import { getPlatformDetail } from "@/lib/platforms/engine";
+import { getPlatformSummaries } from "@/lib/platforms/engine";
 
-export default async function PlatformPage({
-  params,
-}: {
-  params: { platform: string };
-}) {
+export default async function OverviewPage() {
   const session = await auth();
   if (!session?.user?.id) return null;
 
-  const detail = await getPlatformDetail(session.user.id, params.platform, {
+  const summaries = await getPlatformSummaries(session.user.id, {
     from: new Date(Date.now() - 30 * 86400_000),
     to: new Date(),
   });
 
-  if (!detail) notFound();
-
   return (
     <div className="p-8">
-      <h1 className="text-2xl font-bold capitalize">
-        Платформа: {params.platform}
-      </h1>
-      <p className="text-gray-500 mt-1">Workspace: {detail.workspace.name}</p>
-
-      <div className="mt-6">
-        <h2 className="text-lg font-semibold mb-3">Товары</h2>
-        {detail.products.length === 0 ? (
-          <p className="text-gray-500">Нет данных о товарах. Запустите синхронизацию.</p>
-        ) : (
-          <table className="w-full border-collapse">
-            <thead>
-              <tr className="border-b">
-                <th className="text-left p-2">Артикул</th>
-                <th className="text-left p-2">Название</th>
-                <th className="text-left p-2">Бренд</th>
-              </tr>
-            </thead>
-            <tbody>
-              {detail.products.map((p) => (
-                <tr key={p.externalId} className="border-b hover:bg-gray-50">
-                  <td className="p-2">{p.externalId}</td>
-                  <td className="p-2">{p.name}</td>
-                  <td className="p-2">{p.brand ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+      <h1 className="text-2xl font-bold">Обзор платформ</h1>
+      <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {summaries.map((s) => (
+          <a
+            key={s.workspaceId}
+            href={`/platform/${s.platform}`}
+            className="border rounded-xl p-4 hover:shadow-md transition-shadow"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold capitalize">{s.platform}</h2>
+              <span className="text-sm text-gray-500">{s.name}</span>
+            </div>
+            <div className="mt-4 space-y-1">
+              <p className="text-sm text-gray-500">Выручка: {s.revenue.toLocaleString("ru-RU")} ₸</p>
+              <p className="text-sm text-gray-500">Заказы: {s.orders}</p>
+              <p className="text-sm text-gray-500">Расходы: {s.expenses.toLocaleString("ru-RU")} ₸</p>
+              <p className="text-lg font-bold">Маржа: {s.margin.toLocaleString("ru-RU")} ₸</p>
+            </div>
+          </a>
+        ))}
       </div>
     </div>
   );
