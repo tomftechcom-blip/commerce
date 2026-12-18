@@ -1,32 +1,32 @@
 wb-dashboard/
 ├── prisma/
-│   └── schema.prisma
+│   └── 1_schema.prisma
 ├── lib/
-│   ├── db.ts
-│   ├── auth.ts
-│   ├── crypto.ts
+│   ├── 2_1_db.ts
+│   ├── 2_2_auth.ts
+│   ├── 2_3_crypto.ts
 │   └── platforms/
-│       ├── types.ts
-│       ├── registry.ts
-│       ├── engine.ts
+│       ├── 2_4_1_types.ts
+│       ├── 2_4_2_registry.ts
+│       ├── 2_4_3_engine.ts
 │       └── adapters/
 │           ├── wb/
-│           │   ├── index.ts
-│           │   └── client.ts
+│           │   ├── 2_4_4_1_1_index.ts
+│           │   └── 2_4_4_1_2_client.ts
 │           └── fake/
-│               └── index.ts
+│               └── 2_4_4_2_1_index.ts
 ├── app/
 │   ├── api/
-│   │   ├── auth/[...nextauth]/route.ts
-│   │   ├── cron/sync/route.ts
-│   │   ├── billing/checkout/route.ts
-│   │   └── webhooks/halyk/route.ts
+│   │   ├── 3_1_1_auth/[...nextauth]/route.ts
+│   │   ├── 3_1_2_cron/sync/route.ts
+│   │   ├── 3_1_3_billing/checkout/route.ts
+│   │   └── 3_1_4_webhooks/halyk/route.ts
 │   ├── (dashboard)/
-│   │   ├── layout.tsx
-│   │   ├── page.tsx
-│   │   └── platform/[platform]/page.tsx
-│   └── layout.tsx
-├── middleware.ts
-├── instrumentation.ts
-├── .env
-└── docker-compose.yml
+│   │   ├── 3_2_1_layout.tsx
+│   │   ├── 3_2_2_page.tsx
+│   │   └── 3_2_3_platform/[platform]/page.tsx
+│   └── 3_3_layout.tsx
+├── 4_middleware.ts
+├── 5_instrumentation.ts
+├── 6_env
+└── 7_docker-compose.yml
