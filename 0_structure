@@ -1,0 +1,32 @@
+wb-dashboard/
+├── prisma/
+│   └── schema.prisma
+├── lib/
+│   ├── db.ts
+│   ├── auth.ts
+│   ├── crypto.ts
+│   └── platforms/
+│       ├── types.ts
+│       ├── registry.ts
+│       ├── engine.ts
+│       └── adapters/
+│           ├── wb/
+│           │   ├── index.ts
+│           │   └── client.ts
+│           └── fake/
+│               └── index.ts
+├── app/
+│   ├── api/
+│   │   ├── auth/[...nextauth]/route.ts
+│   │   ├── cron/sync/route.ts
+│   │   ├── billing/checkout/route.ts
+│   │   └── webhooks/halyk/route.ts
+│   ├── (dashboard)/
+│   │   ├── layout.tsx
+│   │   ├── page.tsx
+│   │   └── platform/[platform]/page.tsx
+│   └── layout.tsx
+├── middleware.ts
+├── instrumentation.ts
+├── .env
+└── docker-compose.yml
