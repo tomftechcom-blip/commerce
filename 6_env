@@ -1,0 +1,26 @@
+# База данных
+DATABASE_URL="postgresql://postgres:secret@localhost:5432/wb_dashboard"
+
+# NextAuth
+AUTH_SECRET="сгенерируйте: openssl rand -base64 32"
+GOOGLE_CLIENT_ID="из Google Cloud Console"
+GOOGLE_CLIENT_SECRET="из Google Cloud Console"
+
+# Шифрование токенов WB (64 hex-символа)
+ENCRYPTION_KEY="сгенерируйте: openssl rand -hex 32"
+
+# Cron
+CRON_SECRET="любая случайная строка"
+
+# Halyk ePay (тестовая среда)
+HALYK_ENV="test"
+HALYK_OAUTH_URL="https://test-epay-oauth.epayment.kz"
+HALYK_API_URL="https://test-epay.epayment.kz"
+HALYK_CLIENT_ID="из кабинета Halyk"
+HALYK_CLIENT_SECRET="из кабинета Halyk"
+HALYK_TERMINAL_ID="из кабинета Halyk"
+HALYK_SECRET_HASH="из кабинета Halyk (для тестового вебхука)"
+BASE_URL="http://localhost:3000"
+
+# Sentry (опционально)
+SENTRY_DSN=""
