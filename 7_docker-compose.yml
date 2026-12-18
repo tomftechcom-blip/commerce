@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: wb_dashboard
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - db
+    env_file: .env.production
+    ports:
+      - "3000:3000"
+
+  backup:
+    image: stefanmarkmann/postgres-backup-s3cmd:18
+    restart: unless-stopped
+    environment:
+      SCHEDULE: "@daily"
+      PG_HOST: db
+      PG_USER: postgres
+      PG_PASSWORD: ${DB_PASSWORD}
+      PG_DATABASE: wb_dashboard
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_BUCKET: ${S3_BUCKET}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_REGION: auto
+    depends_on:
+      - db
+
+volumes:
+  pgdata:
