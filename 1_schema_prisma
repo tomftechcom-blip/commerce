@@ -1,0 +1,211 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Пользователи ─────────────────────────────────────────────
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  emailVerified DateTime?
+  passwordHash  String?
+  name          String?
+  country       String    @default("KZ")
+  locale        String    @default("ru")
+  createdAt     DateTime  @default(now())
+
+  workspaces    Workspace[]
+  acceptances   OfferAcceptance[]
+
+  @@map("users")
+}
+
+// ─── Workspace = граница «пользователь ↔ площадка» ───────────
+model Workspace {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  platform      String    // 'wb' | 'ozon' | 'fake'
+  createdAt     DateTime  @default(now())
+  status        String    @default("active") // active | past_due | deleted
+  trialEndsAt   DateTime?
+
+  stores        Store[]
+  subscriptions Subscription[]
+  expenses      ManualExpense[]
+  tickets       SupportTicket[]
+
+  @@unique([userId, platform, name])
+  @@map("workspaces")
+}
+
+// ─── Store = конкретный кабинет внутри площадки ───────────────
+model Store {
+  id             String    @id @default(cuid())
+  workspaceId    String
+  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name           String
+  externalId     String?
+  credentialsEnc String    // AES-256-GCM зашифрованный токен
+  tokenExpiresAt DateTime?
+  status         String    @default("active")
+  createdAt      DateTime  @default(now())
+
+  wbSales        WbSale[]
+  wbProducts     WbProduct[]
+
+  @@unique([workspaceId, name])
+  @@map("stores")
+}
+
+// ─── Данные WB: продажи по дням ──────────────────────────────
+model WbSale {
+  id          String   @id @default(cuid())
+  storeId     String
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  date        DateTime @db.Date
+  salesAmount Float    @default(0)
+  ordersCount Int      @default(0)
+  fetchedAt   DateTime @default(now())
+
+  @@unique([storeId, date])
+  @@map("wb_sales")
+}
+
+// ─── Данные WB: товары ───────────────────────────────────────
+model WbProduct {
+  id         String   @id @default(cuid())
+  storeId    String
+  store      Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  nmId       Int
+  vendorCode String?
+  name       String
+  brand      String?
+  createdAt  DateTime @default(now())
+
+  dailyStats WbProductDaily[]
+
+  @@unique([storeId, nmId])
+  @@map("wb_products")
+}
+
+model WbProductDaily {
+  id        String    @id @default(cuid())
+  productId String
+  product   WbProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  date      DateTime  @db.Date
+  revenue   Float     @default(0)
+  orders    Int       @default(0)
+  views     Int       @default(0)
+  clicks    Int       @default(0)
+  addToCart Int       @default(0)
+
+  @@unique([productId, date])
+  @@map("wb_product_daily")
+}
+
+// ─── Ручные расходы (вне WB) ─────────────────────────────────
+model ManualExpense {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  productRef  String?   // nmId / vendorCode
+  category    String    // "Блогер", "Логистика", "ФФ", "Закуп"
+  amount      Float
+  currency    String    @default("KZT")
+  description String?
+  date        DateTime  @db.Date
+  createdAt   DateTime  @default(now())
+
+  @@map("manual_expenses")
+}
+
+// ─── Подписки ─────────────────────────────────────────────────
+model Subscription {
+  id                 String    @id @default(cuid())
+  workspaceId        String
+  workspace          Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  status             String    @default("inactive") // pending | active | past_due | canceled
+  provider           String    @default("halyk")
+  providerRef        String?   // invoiceId
+  amountKzt          Float
+  vatAmountKzt       Float     @default(0)
+  nextChargeAt       DateTime?
+  recurringConsentAt DateTime?
+  recurringConsentIp String?
+  createdAt          DateTime  @default(now())
+
+  @@map("subscriptions")
+}
+
+// ─── Оферта ───────────────────────────────────────────────────
+model OfferVersion {
+  id            String    @id @default(cuid())
+  version       String    @unique
+  contentHash   String
+  contentPdf    Bytes?
+  effectiveFrom DateTime
+  acceptances   OfferAcceptance[]
+
+  @@map("offer_versions")
+}
+
+model OfferAcceptance {
+  id                String       @id @default(cuid())
+  userId            String
+  user              User         @relation(fields: [userId], references: [id])
+  offerVersionId    String
+  offerVersion      OfferVersion @relation(fields: [offerVersionId], references: [id])
+  acceptedAt        DateTime     @default(now())
+  countryAtSigning  String
+  isBusiness        Boolean      @default(false)
+  signatureProvider String       // 'checkbox' | 'sms_otp'
+  signatureType     String       // 'simple' | 'advanced'
+  signaturePayload  String?
+  ipAddress         String?
+
+  @@unique([userId, offerVersionId])
+  @@map("offer_acceptances")
+}
+
+// ─── Поддержка ────────────────────────────────────────────────
+model SupportCategory {
+  id      String          @id @default(cuid())
+  name    String
+  slug    String          @unique
+  tickets SupportTicket[]
+
+  @@map("support_categories")
+}
+
+model SupportTicket {
+  id          String          @id @default(cuid())
+  userId      String
+  workspaceId String?
+  workspace   Workspace?      @relation(fields: [workspaceId], references: [id])
+  categoryId  String
+  category    SupportCategory @relation(fields: [categoryId], references: [id])
+  subject     String
+  message     String
+  status      String          @default("open")
+  createdAt   DateTime        @default(now())
+  messages    SupportMessage[]
+
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  id        String        @id @default(cuid())
+  ticketId  String
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderId  String
+  message   String
+  createdAt DateTime      @default(now())
+
+  @@map("support_messages")
+}
